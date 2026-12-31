@@ -71,15 +71,16 @@ function freeMinerCapacity(state, highPools, isPoolUsable) {
     for (const [poolName, delta] of Object.entries(highPools)) {
         const poolState = state.pools[poolName];
         if (!poolState) continue;
-        freePoolMiners(poolState, delta, !isPoolUsable(poolName), freedMiners);
+        freePoolMiners(poolState, delta, !isPoolUsable(poolName), freedMiners, poolState.devPool);
     }
     return freedMiners;
 }
-function freePoolMiners(poolState, delta, force, freedMiners) {
+function freePoolMiners(poolState, delta, force, freedMiners, devPool = false) {
     let remainder = delta;
     for (const [minerKey, rate] of Object.entries(poolState.miners)) {
         if (rate === 0) continue;
-        if (!shouldFreeMiner(rate, remainder, force)) continue;
+        // The developer pool must never keep more than its share, even if its last miner is larger than the excess.
+        if (!shouldFreeMiner(rate, remainder, force || (devPool && remainder > 0))) continue;
         remainder -= rate;
         freedMiners[minerKey] = rate;
         delete poolState.miners[minerKey];
